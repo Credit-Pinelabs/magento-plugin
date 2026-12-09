@@ -10,6 +10,7 @@
         <payment>
                 <pinepgpaymentmethod>
                 <active>1</active>
+                <checkout_provider>ipg</checkout_provider>
                 <title>Pay securely with Pine Labs</title>
                 <order_status>pending_payment</order_status>
                 <instructions>Instruction.</instructions>

@@ -54,7 +54,8 @@ class CreditMemoRefundObserver implements ObserverInterface
             return;
         }
 
-        if (!$order->getData('plural_order_id')) {
+        $isCreditPo = $payment->getAdditionalInformation('checkout_provider') === 'fss';
+        if (!$isCreditPo && !$order->getData('plural_order_id')) {
             $this->logger->info(__LINE__ . ' | ' . __FUNCTION__ . ' Skipping Pine Labs refund because Plural order id is missing.', [
                 'order_id' => $order->getIncrementId(),
                 'payment_method' => $payment->getMethod()
