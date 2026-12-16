@@ -22,6 +22,7 @@ class PinePG extends AbstractHelper
 
     protected $orderRepository;
     protected $scopeConfig;
+    protected $creditPo;
 
      protected $logger;
  
@@ -34,7 +35,8 @@ class PinePG extends AbstractHelper
         \Magento\Sales\Api\OrderRepositoryInterface $orderRepository,
         ScopeConfigInterface $scopeConfig,
         BuilderInterface $transactionBuilder,
-        \Pinelabs\PinePGGateway\Logger\Logger $logger
+        \Pinelabs\PinePGGateway\Logger\Logger $logger,
+        \Pinelabs\PinePGGateway\Model\CreditPo $creditPo
     ) {
         $this->session = $session;
         $this->quote = $quote;
@@ -43,6 +45,7 @@ class PinePG extends AbstractHelper
         $this->scopeConfig = $scopeConfig;
         $this->transactionBuilder = $transactionBuilder;
         $this->logger = $logger;
+        $this->creditPo = $creditPo;
         parent::__construct($context);
 
         
@@ -77,6 +80,17 @@ class PinePG extends AbstractHelper
 {
     // Load the order using OrderRepositoryInterface
     $order = $this->orderRepository->get($orderId);
+
+    if ($order->getPayment() && $order->getPayment()->getAdditionalInformation('checkout_provider') === 'fss') {
+        if ($createTransaction || $updateOrderState) {
+            throw new \Magento\Framework\Exception\LocalizedException(__('Use a credit memo to refund a Credit+ PO order.'));
+        }
+        $result = $this->creditPo->createRefund($order, $amount, $reason);
+        $order->addCommentToStatusHistory(__('Credit+ PO refund accepted. Status: %1, reference: %2, amount: %3',
+            $result['status'], $result['refund_id'], $amount));
+        $this->orderRepository->save($order);
+        return ['status' => 'success', 'refund_id' => $result['refund_id'], 'response' => $result['response']];
+    }
 
     // Retrieve the plural_order_id from the sales_order table
     $pluralOrderId = $order->getData('plural_order_id');

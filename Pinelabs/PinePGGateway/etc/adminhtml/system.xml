@@ -18,6 +18,23 @@
                 <field id="title" translate="label" type="text" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Title</label>
                 </field>
+                <field id="checkout_provider" translate="label" type="select" sortOrder="11" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Checkout Provider</label>
+                    <source_model>Pinelabs\PinePGGateway\Model\Config\Source\CheckoutProvider</source_model>
+                </field>
+                <field id="fss_token_username" translate="label" type="text" sortOrder="12" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Token Username</label>
+                    <depends><field id="checkout_provider">fss</field></depends>
+                </field>
+                <field id="fss_api_key" translate="label" type="obscure" sortOrder="13" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>API Key</label>
+                    <backend_model>Magento\Config\Model\Config\Backend\Encrypted</backend_model>
+                    <depends><field id="checkout_provider">fss</field></depends>
+                </field>
+                <field id="fss_transaction_username" translate="label" type="text" sortOrder="14" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Transaction X-username</label>
+                    <depends><field id="checkout_provider">fss</field></depends>
+                </field>
                 <field id="cart" translate="label" type="select" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Select Cart Type</label>
                   <source_model>Pinelabs\PinePGGateway\Model\Config\Source\Order\Status\PaymentCartType</source_model>
@@ -28,14 +45,17 @@
                 </field>
                 <field id="MerchantId" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Merchant Id</label>
+                    <depends><field id="checkout_provider">ipg</field></depends>
                    
                 </field>
                 <field id="MerchantAccessCode" translate="label" type="password" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Merchant Access Code</label>
+                    <depends><field id="checkout_provider">ipg</field></depends>
                   
                 </field>
 				 <field id="MerchantSecretKey" translate="label" type="password" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
                     <label>Merchant Secret Key</label>
+                    <depends><field id="checkout_provider">ipg</field></depends>
                  
                 </field>
 				 <field id="MerchantPaymentMode" translate="label" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">

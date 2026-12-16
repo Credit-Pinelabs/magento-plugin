@@ -61,7 +61,8 @@ class PinePGPaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod
 		OrderRepositoryInterface $orderRepository,
 		 Logger $pineLogger,
 		\Magento\Payment\Model\Method\Logger $paymentLogger,
-        StoreManagerInterface $storeManager
+        StoreManagerInterface $storeManager,
+        \Pinelabs\PinePGGateway\Model\CreditPo $creditPo
 
 		
     ) {
@@ -72,6 +73,7 @@ class PinePGPaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod
         $this->cart = $cart;
 		$this->orderRepository = $orderRepository;
         $this->storeManager = $storeManager;
+        $this->creditPo = $creditPo;
 		$this->_countryHelper = $countryHelper;
 
         parent::__construct(
@@ -103,7 +105,9 @@ class PinePGPaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod
         $order = $payment->getOrder();
         $reason = 'Magento Credit Memo Refund';
 
-        if (!$order || $payment->getMethod() !== self::PAYMENT_PINE_PG_CODE || !$order->getData('plural_order_id')) {
+        $isCreditPo = $payment->getAdditionalInformation('checkout_provider') === 'fss';
+        if (!$order || $payment->getMethod() !== self::PAYMENT_PINE_PG_CODE
+            || (!$isCreditPo && !$order->getData('plural_order_id'))) {
             throw new \Magento\Framework\Exception\LocalizedException(
                 __('Pine Labs refund can be processed only for Pine Labs paid orders.')
             );
@@ -115,6 +119,14 @@ class PinePGPaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod
             'amount' => $amount
         ]);
 
+        if ($isCreditPo) {
+            $creditmemo = $payment->getCreditmemo();
+            if ($creditmemo) {
+                $amount = $creditmemo->getGrandTotal();
+            } elseif ($order->getBaseCurrencyCode() !== $order->getOrderCurrencyCode()) {
+                throw new \Magento\Framework\Exception\LocalizedException(__('Credit memo amount is required for a Credit+ PO refund in the order currency.'));
+            }
+        }
         $refundResponse = $this->helper->processRefund($order->getEntityId(), $amount, $reason, false, false);
         $refundId = $refundResponse['refund_id'] ?? null;
 
@@ -170,6 +182,9 @@ class PinePGPaymentMethod extends \Magento\Payment\Model\Method\AbstractMethod
 
 	public function callOrderApi($order)
 {
+    if ($this->getConfigData('checkout_provider', $order->getStoreId()) === 'fss') {
+        return $this->creditPo->createTransaction($order);
+    }
     $this->pineLogger->info(__LINE__ . ' | ' . __FUNCTION__ . ' Complete Order Data: ' . json_encode($order->getData(), JSON_PRETTY_PRINT));
 
     $env = $this->getConfigData('PayEnvironment');
